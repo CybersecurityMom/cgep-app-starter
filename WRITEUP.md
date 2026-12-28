@@ -2,7 +2,7 @@
 
 **Primary framework:** HIPAA Security Rule. This fictional patient-intake API is evaluated against selected technical safeguards with implementation guidance from NIST SP 800-66 Rev. 2. It processes synthetic test records only. This educational demonstration is not a HIPAA compliance determination, certification, production deployment, or legal opinion.
 
-**Status:** Starter deployed and cleaned up; hardened infrastructure configuration validated; real saved plan passed all five policy modules and 18 unit tests; private state bootstrap deployed. Hardened workload apply, main-branch deployment identity, signed evidence and OSCAL remain pending. Updated December 27, 2026 (Eastern time).
+**Status:** Starter deployed and cleaned up; hardened infrastructure configuration validated; real saved plan passed all five policy modules and 18 unit tests; private state bootstrap deployed. The read-only CI gate accepted one merged PR and blocked a second intentionally noncompliant PR. Hardened workload apply, main-branch deployment identity, signed evidence and OSCAL remain pending. Updated December 27, 2026 (Eastern time).
 
 ## 1. Starter baseline and cost boundary
 
@@ -41,14 +41,14 @@ The first saved hardened plan contained 46 managed resource entries. OPA reporte
 
 The separate bootstrap plan and apply reported eight resources added with no changes or destruction. The S3 backend initialized successfully; versioning, encryption, public-access controls and the read-only GitHub OIDC plan role were provisioned. This is state and CI infrastructure only; the hardened workload is not deployed. Repository variables were configured on the learner's fork, not the upstream course repository. No account upgrade was authorized.
 
-The initial PR workflow has Plan and Policy check steps only. It intentionally has no AWS write permission. Apply, keyless Sign and version-specific Upload must be introduced separately after reviewing the main-only deployment identity and budget.
+The initial PR workflow has Plan and Policy check steps only. It intentionally has no AWS write permission. Pull request [#1](https://github.com/CybersecurityMom/cgep-app-starter/pull/1) passed [run 52213920199](https://github.com/CybersecurityMom/cgep-app-starter/actions/runs/52213920199) and was merged. Required status checks were enforced on main, including for admins. Pull request [#2](https://github.com/CybersecurityMom/cgep-app-starter/pull/2) intentionally disabled KMS rotation. [Run 52214276981](https://github.com/CybersecurityMom/cgep-app-starter/actions/runs/52214276981) passed Plan and all 18 fixture tests but failed Policy check with three control denials (uploads, vault, and DynamoDB). GitHub reported BLOCKED. Both artifacts were downloaded and the rejected PR was closed without merge. No noncompliant infrastructure was deployed. Apply, keyless Sign and version-specific Upload must be introduced separately after reviewing the main-only deployment identity and budget.
 
 - [x] Starter synthetic intake and Terraform cleanup demonstrated by terminal output.
 - [x] Terraform format, validation and reviewed hardened plan (46 managed resource entries).
 - [x] Five Rego policy modules, 18/18 unit tests and live Terraform plan accepted by fail-closed Conftest gate.
 - [x] Read-only CI trust and private S3 remote-state bootstrap; terraform init successful.
 - [ ] Main-only deployment identity and deployment within account constraints.
-- [ ] Green merged and red blocked pull requests in this capstone repository.
+- [x] Green merged PR #1 and red blocked PR #2; negative control closed without merge.
 - [ ] Live synthetic intake, secure configuration checks and signed immutable evidence.
 - [ ] OSCAL validation and version-specific evidence retrieval.
 - [ ] Final cleanup or explicitly approved retention schedule, repository links and commit SHA.
