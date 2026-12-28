@@ -4,7 +4,7 @@ import rego.v1
 
 # METADATA
 # title: Storage versioning and evidence retention
-# description: GAP-04: object recovery and evidence retention
+# description: "GAP-04: object recovery and evidence retention"
 # custom:
 #   framework: HIPAA Security Rule
 #   control_id: "164.308(a)(7)(ii)(A)"
