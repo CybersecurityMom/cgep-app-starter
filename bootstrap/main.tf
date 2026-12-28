@@ -162,7 +162,8 @@ resource "aws_iam_role_policy" "plan" {
         Sid    = "InspectLabBuckets"
         Effect = "Allow"
         Action = [
-          "s3:GetBucket*", "s3:GetEncryptionConfiguration",
+          "s3:ListBucket", "s3:GetBucket*", "s3:GetEncryptionConfiguration",
+          "s3:GetAccelerateConfiguration",
           "s3:GetLifecycleConfiguration", "s3:GetBucketObjectLockConfiguration",
           "s3:GetReplicationConfiguration"
         ]
