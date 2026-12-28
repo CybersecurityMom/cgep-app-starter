@@ -4,7 +4,7 @@ import rego.v1
 
 # METADATA
 # title: Private application networking
-# description: GAP-05: Lambda outside starter private subnets
+# description: "GAP-05: Lambda outside starter private subnets"
 # custom:
 #   framework: HIPAA Security Rule
 #   control_id: "164.312(e)(1)"
