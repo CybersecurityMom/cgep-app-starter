@@ -233,7 +233,7 @@ resource "aws_cloudwatch_log_group" "lambda" {
 
 resource "aws_cloudwatch_log_group" "api" {
   name              = "/aws/apigateway/${local.name_prefix}-${local.suffix}"
-  retention_in_days = 7
+  retention_in_days = 14
 }
 
 # Management-plane trail: multi-region, digest validation, dedicated bucket.
