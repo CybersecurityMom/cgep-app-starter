@@ -2,8 +2,8 @@
 # Acme Health — Patient Intake API (CGE-P Capstone Starter)
 #
 # This is the workload your capstone repo wraps with GRC controls.
-# It is INTENTIONALLY non-compliant. See GAPS.md for the named flaws
-# your Rego policies + Terraform overrides are expected to remediate.
+# Hardened capstone baseline. See GAPS.md for the original starter flaws
+# and WRITEUP.md for remediation scope and limitations.
 ######################################################################
 
 terraform {
@@ -98,7 +98,7 @@ resource "aws_route_table_association" "public" {
 
 ######################################################################
 # DynamoDB — submissions table.
-# GAP-02: encryption uses AWS-owned default, not a CMK you control.
+# GAP-02: customer-managed KMS encryption.
 ######################################################################
 
 resource "aws_dynamodb_table" "intake" {
@@ -111,8 +111,10 @@ resource "aws_dynamodb_table" "intake" {
     type = "S"
   }
 
-  # No server_side_encryption block. Defaults to AWS-owned key.
-  # GAP-02: capstone learner expected to add this with a customer-owned key.
+  server_side_encryption {
+    enabled     = true
+    kms_key_arn = aws_kms_key.capstone.arn
+  }
 }
 
 ######################################################################
@@ -129,12 +131,11 @@ resource "aws_dynamodb_table" "intake" {
 ######################################################################
 
 resource "aws_s3_bucket" "uploads" {
-  bucket = "${local.name_prefix}-uploads-${local.suffix}"
+  bucket        = "${local.name_prefix}-uploads-${local.suffix}"
+  force_destroy = false
 }
 
-# (Intentionally omitted: SSE-KMS encryption with a customer CMK,
-#  bucket policy enforcing aws:SecureTransport, versioning, lifecycle.
-#  These are the gaps the learner closes.)
+# Explicit encryption, versioning, public access controls and TLS policy in hardening.tf.
 
 ######################################################################
 # Lambda — the intake handler.
@@ -167,7 +168,7 @@ resource "aws_iam_role_policy_attachment" "lambda_basic" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
 }
 
-# GAP-07: deliberately broad permissions on the workload data stores.
+# GAP-07: grant only the workload data operations required by the handler.
 resource "aws_iam_role_policy" "lambda_inline" {
   name = "intake-data-access"
   role = aws_iam_role.lambda.id
@@ -177,13 +178,21 @@ resource "aws_iam_role_policy" "lambda_inline" {
     Statement = [
       {
         Effect   = "Allow"
-        Action   = "dynamodb:*"
+        Action   = ["dynamodb:PutItem"]
         Resource = aws_dynamodb_table.intake.arn
       },
       {
         Effect   = "Allow"
-        Action   = "s3:*"
-        Resource = ["${aws_s3_bucket.uploads.arn}", "${aws_s3_bucket.uploads.arn}/*"]
+        Action   = ["s3:PutObject"]
+        Resource = "${aws_s3_bucket.uploads.arn}/uploads/*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["kms:GenerateDataKey"]
+        Resource = aws_kms_key.capstone.arn
+        Condition = {
+          StringEquals = { "kms:ViaService" = "s3.${var.aws_region}.amazonaws.com" }
+        }
       }
     ]
   })
@@ -205,8 +214,19 @@ resource "aws_lambda_function" "intake" {
     }
   }
 
-  # GAP-05: no vpc_config block. Learner expected to add one referencing
-  # aws_subnet.private[*] and a hardened security group.
+  vpc_config {
+    subnet_ids         = aws_subnet.private[*].id
+    security_group_ids = [aws_security_group.lambda.id]
+  }
+
+  depends_on = [
+    aws_iam_role_policy_attachment.lambda_vpc,
+    aws_iam_role_policy.lambda_inline,
+    aws_cloudwatch_log_group.lambda,
+    aws_route_table_association.private,
+    aws_s3_bucket_server_side_encryption_configuration.uploads,
+    aws_s3_bucket_policy.uploads,
+  ]
 }
 
 ######################################################################
@@ -230,6 +250,7 @@ resource "aws_apigatewayv2_integration" "lambda" {
 resource "aws_apigatewayv2_route" "intake" {
   api_id    = aws_apigatewayv2_api.intake.id
   route_key = "POST /intake"
+  authorization_type = "AWS_IAM"
   target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
 }
 
@@ -237,7 +258,21 @@ resource "aws_apigatewayv2_stage" "default" {
   api_id      = aws_apigatewayv2_api.intake.id
   name        = "$default"
   auto_deploy = true
-  # GAP-08: no access_log_settings. Learner expected to wire CloudWatch logs.
+  access_log_settings {
+    destination_arn = aws_cloudwatch_log_group.api.arn
+    format = jsonencode({
+      requestId = "$context.requestId"
+      requestTime = "$context.requestTime"
+      routeKey = "$context.routeKey"
+      status = "$context.status"
+      responseLength = "$context.responseLength"
+      integrationLatency = "$context.integrationLatency"
+    })
+  }
+  default_route_settings {
+    throttling_burst_limit = 5
+    throttling_rate_limit  = 2
+  }
 }
 
 resource "aws_lambda_permission" "apigw" {
@@ -245,5 +280,5 @@ resource "aws_lambda_permission" "apigw" {
   action        = "lambda:InvokeFunction"
   function_name = aws_lambda_function.intake.function_name
   principal     = "apigateway.amazonaws.com"
-  source_arn    = "${aws_apigatewayv2_api.intake.execution_arn}/*/*"
+  source_arn    = "${aws_apigatewayv2_api.intake.execution_arn}/*/POST/intake"
 }
