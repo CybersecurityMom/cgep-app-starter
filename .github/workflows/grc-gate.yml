@@ -1,0 +1,113 @@
+name: grc-gate
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: capstone-plan-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  AWS_REGION: us-east-2
+  TF_IN_AUTOMATION: "true"
+
+jobs:
+  grc-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Reject external pull requests
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+        run: exit 1
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Configure read-only AWS credentials
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a
+        with:
+          role-to-assume: ${{ vars.CAPSTONE_PLAN_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      - name: Install OPA and Conftest
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL https://github.com/open-policy-agent/opa/releases/download/v1.23.3/opa_linux_amd64_static -o opa_linux_amd64_static
+          curl -fsSL https://github.com/open-policy-agent/opa/releases/download/v1.23.3/opa_linux_amd64_static.sha256 -o opa_linux_amd64_static.sha256
+          EXPECTED="$(awk 'NR == 1 {print $1}' opa_linux_amd64_static.sha256)"
+          printf '%s  opa_linux_amd64_static\n' "$EXPECTED" | sha256sum -c -
+          sudo install -m 0755 opa_linux_amd64_static /usr/local/bin/opa
+          curl -fsSL https://github.com/open-policy-agent/conftest/releases/download/v0.71.1/conftest_0.71.1_Linux_x86_64.tar.gz -o conftest.tar.gz
+          echo "c3f6b2a753bd56e377a1e51a95ae3e057f926f2e9139f7d5b5dfbbaf810f7985  conftest.tar.gz" | sha256sum -c -
+          sudo tar -xzf conftest.tar.gz -C /usr/local/bin conftest
+          opa version
+          conftest --version
+
+      - name: Plan
+        id: plan
+        env:
+          STATE_BUCKET: ${{ vars.CAPSTONE_STATE_BUCKET }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$STATE_BUCKET"
+          terraform -chdir=terraform init -input=false -backend-config="bucket=$STATE_BUCKET"
+          terraform -chdir=terraform validate
+          # The PR identity cannot mutate remote state or take a state lock.
+          # Never publish the binary plan, state, or unredacted plan output.
+          if ! terraform -chdir=terraform plan -input=false -no-color -lock=false \
+            -var="aws_region=us-east-2" -out=hardened.tfplan > "$RUNNER_TEMP/capstone-plan.log" 2>&1; then
+            grep -E '^Error:' "$RUNNER_TEMP/capstone-plan.log" | sed -E 's/[0-9]{12}/[ACCOUNT_REDACTED]/g' || true
+            echo "::error::Terraform planning failed."
+            exit 1
+          fi
+          grep -E '^Plan:|^No changes\.' "$RUNNER_TEMP/capstone-plan.log" || true
+
+      - name: Policy check
+        id: policy
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/capstone-evidence"
+          bash scripts/policy-gate.sh hardened.tfplan "$RUNNER_TEMP/capstone-evidence"
+
+      - name: Collect gate status
+        if: always() && steps.plan.outcome == 'success'
+        shell: bash
+        env:
+          PLAN_OUTCOME: ${{ steps.plan.outcome }}
+          POLICY_OUTCOME: ${{ steps.policy.outcome }}
+        run: |
+          printf 'Plan: %s\nPolicy check: %s\n' "$PLAN_OUTCOME" "$POLICY_OUTCOME" > "$RUNNER_TEMP/capstone-evidence/run-status.txt"
+
+      - name: Upload policy test evidence
+        if: always() && steps.plan.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: capstone-gate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/capstone-evidence/plan-summary.json
+            ${{ runner.temp }}/capstone-evidence/opa-tests.txt
+            ${{ runner.temp }}/capstone-evidence/conftest-results.json
+            ${{ runner.temp }}/capstone-evidence/run-status.txt
+          if-no-files-found: error
+          retention-days: 14
+
+# Incremental deployment: the first PR proves Plan and Policy check with a
+# read-only role. The separate main-only Apply, Sign and Upload steps are
+# intentionally not enabled until the deployment identity and budget are reviewed.
