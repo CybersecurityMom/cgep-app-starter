@@ -1,80 +1,41 @@
-# cgep-app-starter
+# Acme Health | CGE-P GRC Engineering Capstone
 
-> Patient Intake API for "Acme Health". The deliberately-flawed workload your **CGE-P capstone** wraps with GRC controls.
+**Primary framework: HIPAA Security Rule**, with NIST SP 800-66 Rev. 2 implementation guidance. This fork of the [CGE-P starter](https://github.com/GRCEngClub/cgep-app-starter) governs a fictional Patient Intake API using synthetic data only. It demonstrates selected technical safeguards, not HIPAA certification or a production authorization.
 
-## What this is
+## Four integrated layers
 
-A minimal AWS workload: VPC, Lambda, API Gateway, DynamoDB, S3. It ingests patient intake submissions over HTTPS. Think of it as a system you have just inherited from an engineering team and been asked to make audit-defensible.
+| Layer | Implementation | Observed verification |
+|---|---|---|
+| Infrastructure as Code | [Terraform](terraform/) and [state/identity bootstrap](bootstrap/) | 46 workload resources; [live verification](evidence/capstone/live-verification.json); successful authenticated synthetic request |
+| Policy as Code | [Five Rego policies](policies/) and [policy gate](scripts/policy-gate.sh) | 18 passing unit tests; [green PR #1](https://github.com/CybersecurityMom/cgep-app-starter/pull/1) and [blocked PR #2](https://github.com/CybersecurityMom/cgep-app-starter/pull/2) |
+| CI/CD and evidence | [GRC workflow](.github/workflows/grc-gate.yml) | [Main run 52388440160](https://github.com/CybersecurityMom/cgep-app-starter/actions/runs/52388440160): Plan, Policy check, Apply, Sign, Upload—all passed |
+| OSCAL | [Component](oscal/components/patient-intake.json), [profile](oscal/profiles/cge-p-minimum.json), [local HIPAA catalog](oscal/catalogs/hipaa-security-rule.json), [resolved catalog](oscal/catalogs/cge-p-minimum-resolved.json) | Trestle validation and version-specific evidence linkage passed |
 
-This repository ships **non-compliant on purpose**. Your job in the capstone is not to rewrite this app. Your job is to wrap it with the four CGE-P layers (Terraform GRC baseline, Rego policies, GitHub Actions evidence pipeline, OSCAL component) so the same workload becomes audit-defensible against HIPAA, SOC 2, and CMMC L2.
+## Verify the submission
 
-## The deploy gate
-
-If you cannot deploy this starter, you cannot pass the capstone. Real GRC engineers inherit working systems. Step zero is making the system run.
+1. Read [WRITEUP.md](WRITEUP.md) for the framework decision, scope, trade-offs and deferred safeguards.
+2. Examine the [passing](evidence/capstone/ci/passing/) and [rejected](evidence/capstone/ci/rejected/) CI results, including the [blocked merge proof](evidence/capstone/ci/merge-blocked.json).
+3. From a clone of this fork, run the local policy fixtures and OSCAL validation. Trestle 5.2.2 uses OSCAL 1.2.1.
 
 ```bash
-git clone https://github.com/GRCEngClub/cgep-app-starter
-cd cgep-app-starter
-
-# Confirm you're authenticated to the right account:
-make creds AWS_PROFILE=<your-sandbox-profile>
-
-make deploy AWS_PROFILE=<your-sandbox-profile>
-make test    AWS_PROFILE=<your-sandbox-profile>
+opa test -v policies/
+bash scripts/validate-oscal.sh
 ```
 
-> **AWS SSO note:** if your profile is SSO-based, Terraform's AWS provider can fail to read it directly with `failed to find SSO session section`. The Makefile's `eval $(aws configure export-credentials)` pattern handles this. If you're running `terraform` commands by hand, do the same export first.
+4. Follow the OSCAL evidence links to the exact S3 object versions. Review the historical [chain verification](evidence/capstone/ci/deployment/chain-verification.txt) and [receipt](evidence/capstone/ci/deployment/receipt.json). To verify live, use AWS CLI and Cosign with an authorized temporary AWS identity that has version-specific read, retention read and appropriate KMS decrypt permissions. The bucket is deliberately private; do not grant public access.
 
-Expected output of `make test`:
-
-```json
-{
-    "submission_id": "f1e3...",
-    "status": "received"
-}
+```bash
+EVIDENCE=evidence/capstone/ci/deployment
+RUN=52388440160
+COMMIT=$(gh run view "$RUN" --repo CybersecurityMom/cgep-app-starter --json headSha --jq '.headSha')
+VAULT=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["vault"])' "$EVIDENCE/receipt.json")
+bash scripts/verify-evidence.sh "$EVIDENCE" "$VAULT" "$RUN" 1 "$COMMIT"
 ```
 
-When you're done exploring: `make destroy`.
+Expected final line while the referenced retention is active: `CHAIN INTACT`. The recorded verification is point-in-time; later retrieval requires retained object versions and a usable encryption key. Contact the repository owner for authorized access if needed. Public receipt identifiers are pointers, not credentials.
 
-## What you build on top
+## Cost and deployment boundary
 
-Fork the repo into your own `cgep-capstone` and add:
+The starter was deployed and destroyed. The hardened workload and bootstrap are retained for assessment; resource use can consume free-plan credits. The automated main-branch deployment is intentionally restricted to no-op or an approved in-place API audit log-retention update; the initial full deployment was reviewed and applied locally. Do not redeploy or destroy infrastructure just to review the evidence, and never publish Terraform state, raw plans, credentials, patient records or signed requests. See the write-up for retention and cleanup considerations.
 
-1. **Layer 1 — GRC baseline (Terraform).** KMS keys, an S3 evidence vault with Object Lock, a CloudTrail trail. Bring this starter's data stores under your CMK.
-2. **Layer 2 — OPA policy suite (Rego).** Five or more policies that catch the named gaps in [GAPS.md](GAPS.md). Each policy maps to at least one control from the framework you choose.
-3. **Layer 3 — GitHub Actions pipeline.** Plan → Conftest gate → apply → Cosign sign → upload to vault.
-4. **Layer 4 — OSCAL component.** A `component-definition.json` describing how your governed system implements its controls.
-
-Full brief: `docs/labs/07_01_capstone_brief.md` in the course content repo.
-
-## Framework mapping is required
-
-Your capstone must declare a primary framework: **HIPAA Security Rule**, **SOC 2 Trust Services Criteria**, or **CMMC Level 2**. Every policy carries at least one control ID from your chosen framework. Your OSCAL component's `control-implementations` reference your framework's catalog.
-
-A starter mapping is in [FRAMEWORKS.md](FRAMEWORKS.md). It is not the only valid mapping. You're expected to defend yours.
-
-## Cost
-
-Roughly $0 if destroyed within an hour. Lambda + API Gateway + DynamoDB + S3 are all pay-per-use, and an empty deployment generates no traffic. CloudTrail (which you add) costs cents.
-
-## Layout
-
-```
-cgep-app-starter/
-├── README.md            # this file
-├── WORKLOAD.md          # what the API does
-├── GAPS.md              # the named flaws your policies must catch
-├── FRAMEWORKS.md        # HIPAA / SOC 2 / CMMC mapping primer
-├── Makefile             # make deploy | test | destroy
-├── terraform/
-│   ├── main.tf
-│   ├── variables.tf
-│   ├── outputs.tf
-│   └── lambda/handler.py
-└── test/
-    └── intake.sh
-```
-
-## License
-
-MIT. Fork freely. Submissions remain learners' own work.
+Course: [Capstone brief](https://github.com/GRCEngClub/cgep-labs/blob/main/guides/07_01_capstone_brief.md). Upstream starter license: MIT.
