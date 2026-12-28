@@ -1,0 +1,62 @@
+# Acme Health | Capstone implementation and evidence write-up
+
+**Primary framework:** HIPAA Security Rule. This fictional patient-intake API is evaluated against selected technical safeguards with implementation guidance from NIST SP 800-66 Rev. 2. It processes synthetic test records only. This educational demonstration is not a HIPAA compliance determination, certification, production deployment, or legal opinion.
+
+**Status:** Starter deployed and cleaned up; hardened infrastructure configuration validated; real saved plan passed all five policy modules and 18 unit tests; private state bootstrap deployed. Hardened workload apply, main-branch deployment identity, signed evidence and OSCAL remain pending. Updated December 27, 2026 (Eastern time).
+
+## 1. Starter baseline and cost boundary
+
+The original starter was deployed in `us-east-2` and accepted a synthetic intake request. The observed Terraform summary reported 21 resources created and subsequently 21 destroyed; the cleanup check found no remaining Terraform state resources and zero matching Lambda functions. Review the locally captured starter smoke-test and cleanup evidence before publishing; no real patient records or access credentials are permitted in the repository.
+
+The AWS Free Plan must be retained. Do not upgrade billing or bypass organization restrictions. The hardened infrastructure uses no NAT gateway or paid interface endpoints. A single customer-managed KMS key minimizes key storage charges but is a metered service; deployment is subject to available free-plan credits and explicit approval. Object storage, API requests, monitoring/log ingestion and other cloud operations can be metered. A Terraform plan alone does not provision the planned resources. Stop if service permission or budget limits prevent safe deployment.
+
+## 2. Control design and gap mapping
+
+| Starter gap | Selected HIPAA reference | Proposed implementation | Status |
+|---|---|---|---|
+| GAP-01: uploads encryption | 164.312(a)(2)(iv) | SSE-KMS using the customer-managed key; public access blocked; bucket policy denies incompatible explicit encryption requests. | Designed; live proof pending |
+| GAP-02: submissions encryption | 164.312(a)(2)(iv) | DynamoDB server-side encryption with the same customer-managed KMS key and automatic key rotation. | Designed; live proof pending |
+| GAP-03: storage transport | 164.312(e)(1) | Explicit deny of non-TLS S3 requests for uploads and evidence. | Designed; live proof pending |
+| GAP-04: object recovery | 164.308(a)(7)(ii)(A) | Upload versioning supports recovery; does not substitute for a tested backup and restoration plan. | Designed; recovery demonstration pending |
+| GAP-05: network isolation | 164.312(e)(1), supporting design | Place Lambda in existing private subnets; no internet route; HTTPS egress to S3 and DynamoDB gateway endpoints. This is network isolation, not standalone proof of encryption in transit. | Designed; live proof pending |
+| GAP-06: availability and tracing | Supporting availability/risk analysis | Defer reserved concurrency, DLQ and X-Ray; synchronous HTTP invocation and a small synthetic workload; production resilience requires additional design. | Deferred |
+| GAP-07: excessive data permissions | 164.312(a)(1) | Lambda data access limited to DynamoDB PutItem, S3 PutObject under uploads/, and KMS GenerateDataKey via regional S3; managed VPC execution role supports ENI and logging operations. | Designed; live proof pending |
+| GAP-08: API visibility and abuse controls | 164.312(b); 164.312(a)(1) | Metadata-only HTTP API access logs, short log retention, throttling, IAM-authorized intake. WAF deferred; HTTP API authentication is IAM-based for the lab, not a production patient identity system. | Partially designed; live proof pending |
+| Evidence provenance and audit | 164.312(b), 164.312(c)(1) | KMS-encrypted dedicated evidence vault, versioning, 30-day governance retention, multi-region management CloudTrail and digest validation; later keyless signing and version-specific verification. | Designed; pipeline proof pending |
+
+## 3. Design decisions and limitations
+
+- Reuse the starter VPC rather than creating a second VPC. Gateway endpoints route private application connections to S3 and DynamoDB without a NAT gateway or hourly endpoint charges. For the lab, IAM data permissions restrict the actual operations. Production requires a more extensive network, identity, key-policy and endpoint-policy review.
+- Use one rotating KMS key for the workload and evidence to control cost. Production should evaluate independent evidence keys, security-account custody and stronger separation of administrative duties. Scheduled key deletion makes retained evidence unreadable; do not destroy the key before verification and agreed retention are complete.
+- Use 30-day S3 GOVERNANCE Object Lock, not COMPLIANCE retention. Authorized administrators may bypass governance under a controlled cleanup process. Store signed bundles and exact version receipts, not raw credentials or Terraform state.
+- CloudTrail records management events with log-file validation; this is not a full data-event audit. Its dedicated log bucket uses SSE-S3. Seven-day API and Lambda log retention is a lab-only choice, not a determination of legally sufficient retention.
+- Require AWS IAM-signed API requests; the original unauthenticated smoke test will no longer be accepted. Use only synthetic records and do not publish endpoint details or signed requests.
+- Security Hub, GCP Org Policy, and other paid or unavailable managed services are not part of deployment.
+- The planned GitHub Actions gate will evaluate Terraform plans, enforce tested Rego policies, restrict deployment to approved main-branch runs, sign the evidence with Cosign keyless OIDC, and upload to the dedicated vault. Remote Terraform state must remain outside the locked evidence vault and be tightly access-controlled.
+- OSCAL component, selected-control catalog/profile and chain verification will reference actual implemented controls and immutable evidence object versions. No evidence link is considered valid until it resolves and verifies.
+
+## 4. Verification milestones (not yet complete)
+
+The first saved hardened plan contained 46 managed resource entries. OPA reported 18/18 passing tests, and Conftest accepted the actual plan with no failures. A networking regression was found and corrected during integration: Terraform represents computed security group egress references as an aggregate expression, not a nested list. Three extra regression fixtures reject missing expected endpoint references, unrestricted CIDR egress and declared ingress.
+
+The separate bootstrap plan and apply reported eight resources added with no changes or destruction. The S3 backend initialized successfully; versioning, encryption, public-access controls and the read-only GitHub OIDC plan role were provisioned. This is state and CI infrastructure only; the hardened workload is not deployed. Repository variables were configured on the learner's fork, not the upstream course repository. No account upgrade was authorized.
+
+The initial PR workflow has Plan and Policy check steps only. It intentionally has no AWS write permission. Apply, keyless Sign and version-specific Upload must be introduced separately after reviewing the main-only deployment identity and budget.
+
+- [x] Starter synthetic intake and Terraform cleanup demonstrated by terminal output.
+- [x] Terraform format, validation and reviewed hardened plan (46 managed resource entries).
+- [x] Five Rego policy modules, 18/18 unit tests and live Terraform plan accepted by fail-closed Conftest gate.
+- [x] Read-only CI trust and private S3 remote-state bootstrap; terraform init successful.
+- [ ] Main-only deployment identity and deployment within account constraints.
+- [ ] Green merged and red blocked pull requests in this capstone repository.
+- [ ] Live synthetic intake, secure configuration checks and signed immutable evidence.
+- [ ] OSCAL validation and version-specific evidence retrieval.
+- [ ] Final cleanup or explicitly approved retention schedule, repository links and commit SHA.
+
+## References
+
+- [CGE-P capstone brief](https://github.com/GRCEngClub/cgep-labs/blob/main/guides/07_01_capstone_brief.md)
+- [NIST SP 800-66 Rev. 2](https://doi.org/10.6028/NIST.SP.800-66r2)
+- [45 CFR Part 164, Subpart C](https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-C)
+- [AWS VPC gateway endpoints](https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html)
+- [AWS KMS pricing](https://aws.amazon.com/kms/pricing/)
