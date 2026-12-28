@@ -163,7 +163,7 @@ resource "aws_iam_role_policy" "plan" {
         Effect = "Allow"
         Action = [
           "s3:GetBucket*", "s3:GetEncryptionConfiguration",
-          "s3:GetLifecycleConfiguration", "s3:GetObjectLockConfiguration",
+          "s3:GetLifecycleConfiguration", "s3:GetBucketObjectLockConfiguration",
           "s3:GetReplicationConfiguration"
         ]
         Resource = [
