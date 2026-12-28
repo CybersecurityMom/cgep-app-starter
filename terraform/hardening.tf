@@ -95,9 +95,9 @@ data "aws_iam_policy_document" "protected_storage" {
   }
 
   statement {
-    sid     = "DenyInsecureTransport"
-    effect  = "Deny"
-    actions = ["s3:*"]
+    sid       = "DenyInsecureTransport"
+    effect    = "Deny"
+    actions   = ["s3:*"]
     resources = [each.value, "${each.value}/*"]
     principals {
       type        = "*"
@@ -170,14 +170,14 @@ data "aws_iam_policy_document" "protected_storage" {
 }
 
 resource "aws_s3_bucket_policy" "uploads" {
-  bucket = aws_s3_bucket.uploads.id
-  policy = data.aws_iam_policy_document.protected_storage["uploads"].json
+  bucket     = aws_s3_bucket.uploads.id
+  policy     = data.aws_iam_policy_document.protected_storage["uploads"].json
   depends_on = [aws_s3_bucket_public_access_block.uploads]
 }
 
 resource "aws_s3_bucket_policy" "evidence" {
-  bucket = aws_s3_bucket.evidence.id
-  policy = data.aws_iam_policy_document.protected_storage["evidence"].json
+  bucket     = aws_s3_bucket.evidence.id
+  policy     = data.aws_iam_policy_document.protected_storage["evidence"].json
   depends_on = [aws_s3_bucket_public_access_block.evidence]
 }
 
@@ -318,8 +318,8 @@ data "aws_iam_policy_document" "trail" {
 }
 
 resource "aws_s3_bucket_policy" "trail" {
-  bucket = aws_s3_bucket.trail.id
-  policy = data.aws_iam_policy_document.trail.json
+  bucket     = aws_s3_bucket.trail.id
+  policy     = data.aws_iam_policy_document.trail.json
   depends_on = [aws_s3_bucket_public_access_block.trail]
 }
 
