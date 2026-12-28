@@ -3,6 +3,8 @@ name: grc-gate
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -11,11 +13,12 @@ permissions:
 
 concurrency:
   group: capstone-plan-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   AWS_REGION: us-east-2
   TF_IN_AUTOMATION: "true"
+  CAPSTONE_APPLY: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.CAPSTONE_DEPLOY_ENABLED == 'true' }}
 
 jobs:
   grc-gate:
@@ -31,9 +34,18 @@ jobs:
           persist-credentials: false
 
       - name: Configure read-only AWS credentials
+        if: env.CAPSTONE_APPLY != 'true'
         uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a
         with:
           role-to-assume: ${{ vars.CAPSTONE_PLAN_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+
+      - name: Configure main-only deployment credentials
+        if: env.CAPSTONE_APPLY == 'true'
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a
+        with:
+          role-to-assume: ${{ vars.CAPSTONE_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
           mask-aws-account-id: true
 
@@ -71,7 +83,9 @@ jobs:
           terraform -chdir=terraform validate
           # The PR identity cannot mutate remote state or take a state lock.
           # Never publish the binary plan, state, or unredacted plan output.
-          if ! terraform -chdir=terraform plan -input=false -no-color -lock=false \
+          LOCK_ARGS=()
+          if [[ "$CAPSTONE_APPLY" != true ]]; then LOCK_ARGS=(-lock=false); fi
+          if ! terraform -chdir=terraform plan -input=false -no-color "${LOCK_ARGS[@]}" \
             -var="aws_region=us-east-2" -out=hardened.tfplan > "$RUNNER_TEMP/capstone-plan.log" 2>&1; then
             grep -E '^Error:' "$RUNNER_TEMP/capstone-plan.log" | sed -E 's/[0-9]{12}/[ACCOUNT_REDACTED]/g' || true
             echo "::error::Terraform planning failed."
@@ -86,14 +100,70 @@ jobs:
           mkdir -p "$RUNNER_TEMP/capstone-evidence"
           bash scripts/policy-gate.sh hardened.tfplan "$RUNNER_TEMP/capstone-evidence"
 
+      - name: Apply
+        id: apply
+        if: env.CAPSTONE_APPLY == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Bounded deployment: permit only no-op or an in-place API log-retention update.
+          terraform -chdir=terraform show -json hardened.tfplan > "$RUNNER_TEMP/private-apply-plan.json"
+          python3 - "$RUNNER_TEMP/private-apply-plan.json" <<'PY'
+          import json, sys
+          p = json.load(open(sys.argv[1]))
+          changes = [r for r in p.get("resource_changes", []) if r["mode"] == "managed" and r["change"]["actions"] != ["no-op"]]
+          for r in changes:
+              assert r["address"] == "aws_cloudwatch_log_group.api"
+              assert r["change"]["actions"] == ["update"]
+              before, after = r["change"]["before"], r["change"]["after"]
+              assert 7 <= after["retention_in_days"] <= 30
+              assert {k for k in before if before[k] != after.get(k)} <= {"retention_in_days"}
+          print("PASS: Only approved in-place audit retention updates (or no-op) planned.")
+          PY
+          rm -f "$RUNNER_TEMP/private-apply-plan.json"
+          if ! terraform -chdir=terraform apply -input=false -no-color hardened.tfplan > "$RUNNER_TEMP/private-apply.log" 2>&1; then
+            grep '^Error:' "$RUNNER_TEMP/private-apply.log" | sed -E 's/[0-9]{12}/[ACCOUNT_REDACTED]/g' || true
+            echo "::error::Bounded deployment failed."
+            exit 1
+          fi
+          grep 'Apply complete!' "$RUNNER_TEMP/private-apply.log" > "$RUNNER_TEMP/capstone-evidence/apply-summary.txt"
+          cat "$RUNNER_TEMP/capstone-evidence/apply-summary.txt"
+
+      - name: Install Cosign
+        if: env.CAPSTONE_APPLY == 'true'
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL https://github.com/sigstore/cosign/releases/download/v3.1.7/cosign-linux-amd64 -o cosign
+          echo "51c91de4d1a42872db0067b48518175e8cb08f6c1d53c21bdc8cb1c552f53afe  cosign" | sha256sum -c -
+          sudo install -m 0755 cosign /usr/local/bin/cosign
+
+      - name: Sign
+        id: sign
+        if: env.CAPSTONE_APPLY == 'true'
+        run: bash scripts/sign-evidence.sh "$RUNNER_TEMP/capstone-evidence" "$RUNNER_TEMP/capstone-signed"
+
+      - name: Upload
+        id: upload
+        if: env.CAPSTONE_APPLY == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          export VAULT="$(terraform -chdir=terraform output -raw evidence_vault_name)"
+          export KMS_KEY="$(terraform -chdir=terraform output -raw kms_key_arn)"
+          bash scripts/upload-evidence.sh "$RUNNER_TEMP/capstone-evidence" "$RUNNER_TEMP/capstone-signed"
+
       - name: Collect gate status
         if: always() && steps.plan.outcome == 'success'
         shell: bash
         env:
           PLAN_OUTCOME: ${{ steps.plan.outcome }}
           POLICY_OUTCOME: ${{ steps.policy.outcome }}
+          APPLY_OUTCOME: ${{ steps.apply.outcome }}
+          SIGN_OUTCOME: ${{ steps.sign.outcome }}
+          UPLOAD_OUTCOME: ${{ steps.upload.outcome }}
         run: |
-          printf 'Plan: %s\nPolicy check: %s\n' "$PLAN_OUTCOME" "$POLICY_OUTCOME" > "$RUNNER_TEMP/capstone-evidence/run-status.txt"
+          printf 'Plan: %s\nPolicy check: %s\nApply: %s\nSign: %s\nUpload: %s\n' "$PLAN_OUTCOME" "$POLICY_OUTCOME" "$APPLY_OUTCOME" "$SIGN_OUTCOME" "$UPLOAD_OUTCOME" > "$RUNNER_TEMP/capstone-evidence/run-status.txt"
 
       - name: Upload policy test evidence
         if: always() && steps.plan.outcome == 'success'
@@ -105,9 +175,13 @@ jobs:
             ${{ runner.temp }}/capstone-evidence/opa-tests.txt
             ${{ runner.temp }}/capstone-evidence/conftest-results.json
             ${{ runner.temp }}/capstone-evidence/run-status.txt
+            ${{ runner.temp }}/capstone-evidence/apply-summary.txt
+            ${{ runner.temp }}/capstone-evidence/receipt.json
+            ${{ runner.temp }}/capstone-evidence/receipt-version.txt
+            ${{ runner.temp }}/capstone-evidence/vault-upload-status.txt
           if-no-files-found: error
           retention-days: 14
 
-# Incremental deployment: the first PR proves Plan and Policy check with a
-# read-only role. The separate main-only Apply, Sign and Upload steps are
-# intentionally not enabled until the deployment identity and budget are reviewed.
+# Pull requests have only read-only plan access. Main deploys only with the
+# explicit repository variable CAPSTONE_DEPLOY_ENABLED=true; scope enforced
+# by both IAM and the bounded change validator before Terraform apply.
