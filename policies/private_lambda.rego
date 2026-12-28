@@ -30,12 +30,48 @@ private_network_ok if {
     sg.egress[0].protocol == "tcp"
     count(object.get(sg.egress[0], "cidr_blocks", [])) == 0
     count(object.get(sg.egress[0], "ipv6_cidr_blocks", [])) == 0
-    references("aws_security_group.lambda", "prefix_list_ids", "aws_vpc_endpoint.s3.prefix_list_id")
-    references("aws_security_group.lambda", "prefix_list_ids", "aws_vpc_endpoint.dynamodb.prefix_list_id")
+    count(object.get(sg.egress[0], "security_groups", [])) == 0
+    sg.egress[0].self == false
+    # Terraform represents set-valued inline security-group egress as one
+    # aggregate expression. Require exactly the two endpoint references,
+    # including Terraform's accompanying resource-level references.
+    expr := configured("aws_security_group.lambda").expressions.egress
+    actual := {ref | some ref in expr.references}
+    actual == {
+        "aws_vpc_endpoint.s3.prefix_list_id",
+        "aws_vpc_endpoint.s3",
+        "aws_vpc_endpoint.dynamodb.prefix_list_id",
+        "aws_vpc_endpoint.dynamodb",
+    }
+    no_declared_ingress
     resource("aws_vpc_endpoint.s3").values.vpc_endpoint_type == "Gateway"
     resource("aws_vpc_endpoint.dynamodb").values.vpc_endpoint_type == "Gateway"
 }
 
 deny contains msg if {
     some msg in network_denials
+}
+
+# Computed ingress may be omitted for a new SG. Its configuration must
+# not declare an inbound rule, including standalone ingress resources.
+no_declared_ingress if {
+    e := configured("aws_security_group.lambda").expressions
+    not e.ingress
+    not standalone_ingress
+}
+
+no_declared_ingress if {
+    configured("aws_security_group.lambda").expressions.ingress.constant_value == []
+    not standalone_ingress
+}
+
+standalone_ingress if {
+    some r in input.planned_values.root_module.resources
+    startswith(r.address, "aws_vpc_security_group_ingress_rule.")
+}
+
+standalone_ingress if {
+    some r in input.planned_values.root_module.resources
+    startswith(r.address, "aws_security_group_rule.")
+    object.get(r.values, "type", "") != "egress"
 }
