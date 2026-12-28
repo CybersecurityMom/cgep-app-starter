@@ -4,7 +4,7 @@ import rego.v1
 
 # METADATA
 # title: API auditing and authorization
-# description: GAP-08: omitted logging and throttling
+# description: "GAP-08: omitted logging and throttling"
 # custom:
 #   framework: HIPAA Security Rule
 #   control_id: "164.312(b)"
