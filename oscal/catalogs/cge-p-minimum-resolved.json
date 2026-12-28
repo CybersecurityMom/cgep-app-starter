@@ -1,0 +1,122 @@
+{
+  "catalog": {
+    "uuid": "e693c00c-4771-4a46-bce2-4d3425f17b2a",
+    "metadata": {
+      "title": "Acme Health — selected HIPAA controls",
+      "last-modified": "2026-12-28T21:31:39.534+00:00",
+      "version": "1.0.0",
+      "oscal-version": "1.2.1",
+      "props": [
+        {
+          "name": "primary-framework",
+          "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+          "value": "HIPAA Security Rule"
+        },
+        {
+          "name": "guidance-source",
+          "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+          "value": "NIST SP 800-66 Rev. 2"
+        }
+      ],
+      "links": [
+        {
+          "href": "trestle://catalogs/hipaa-security-rule/catalog.json",
+          "rel": "resolution-source"
+        }
+      ]
+    },
+    "controls": [
+      {
+        "id": "hipaa-164-308-a-7-ii-a",
+        "title": "Data backup plan",
+        "props": [
+          {
+            "name": "hipaa-section",
+            "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+            "value": "164.308(a)(7)(ii)(A)"
+          }
+        ],
+        "parts": [
+          {
+            "id": "hipaa-164-308-a-7-ii-a_smt",
+            "name": "statement",
+            "prose": "Establish procedures for maintaining retrievable copies of electronic health information."
+          }
+        ]
+      },
+      {
+        "id": "hipaa-164-312-a-1",
+        "title": "Access control",
+        "props": [
+          {
+            "name": "hipaa-section",
+            "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+            "value": "164.312(a)(1)"
+          }
+        ],
+        "parts": [
+          {
+            "id": "hipaa-164-312-a-1_smt",
+            "name": "statement",
+            "prose": "Limit access to electronic health information to authorized entities."
+          }
+        ]
+      },
+      {
+        "id": "hipaa-164-312-a-2-iv",
+        "title": "Encryption and decryption",
+        "props": [
+          {
+            "name": "hipaa-section",
+            "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+            "value": "164.312(a)(2)(iv)"
+          }
+        ],
+        "parts": [
+          {
+            "id": "hipaa-164-312-a-2-iv_smt",
+            "name": "statement",
+            "prose": "Protect stored electronic health information through an appropriate encryption mechanism."
+          }
+        ]
+      },
+      {
+        "id": "hipaa-164-312-b",
+        "title": "Audit controls",
+        "props": [
+          {
+            "name": "hipaa-section",
+            "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+            "value": "164.312(b)"
+          }
+        ],
+        "parts": [
+          {
+            "id": "hipaa-164-312-b_smt",
+            "name": "statement",
+            "prose": "Provide mechanisms to record and examine activity in systems handling electronic health information."
+          }
+        ]
+      },
+      {
+        "id": "hipaa-164-312-e-1",
+        "title": "Transmission security",
+        "props": [
+          {
+            "name": "hipaa-section",
+            "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+            "value": "164.312(e)(1)"
+          }
+        ],
+        "parts": [
+          {
+            "id": "hipaa-164-312-e-1_smt",
+            "name": "statement",
+            "prose": "Apply safeguards to protect electronic health information transmitted over networks."
+          }
+        ]
+      }
+    ],
+    "back-matter": {}
+  }
+}

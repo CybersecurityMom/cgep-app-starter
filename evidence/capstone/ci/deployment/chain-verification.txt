@@ -1,0 +1,8 @@
+PASS: Receipt matches expected run, commit, workflow and vault.
+PASS: Exact stored receipt and evidence versions retrieved.
+PASS: SHA-256 integrity verified.
+Verified OK
+PASS: Keyless signature and main workflow identity verified.
+PASS: Signed plan, policy checks, apply and prior live verification verified.
+PASS: All four exact object versions have active GOVERNANCE retention.
+CHAIN INTACT

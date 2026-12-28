@@ -1,0 +1,12 @@
+Trestle version v5.2.2 based on OSCAL version 1.2.1
+Initialized trestle project successfully in /private/var/folders/9h/4lr4lq5119lf9pn2qjxl1g780000gn/T/tmp.NyRYJqkdQE
+VALID: Model /private/var/folders/9h/4lr4lq5119lf9pn2qjxl1g780000gn/T/tmp.NyRYJqkdQE/catalogs/hipaa-security-rule/catalog.json passed the Validator to confirm the model passes all registered validation tests.
+VALID: Model /private/var/folders/9h/4lr4lq5119lf9pn2qjxl1g780000gn/T/tmp.NyRYJqkdQE/profiles/cge-p-minimum/profile.json passed the Validator to confirm the model passes all registered validation tests.
+VALID: Model /private/var/folders/9h/4lr4lq5119lf9pn2qjxl1g780000gn/T/tmp.NyRYJqkdQE/component-definitions/patient-intake/component-definition.json passed the Validator to confirm the model passes all registered validation tests.
+VALID: Model /private/var/folders/9h/4lr4lq5119lf9pn2qjxl1g780000gn/T/tmp.NyRYJqkdQE/catalogs/cge-p-minimum-resolved/catalog.json passed the Validator to confirm the model passes all registered validation tests.
+Changing import 0 in profile cge-p-minimum from, to:
+../catalogs/hipaa-security-rule.json
+trestle://catalogs/hipaa-security-rule/catalog.json
+VALID: Model /private/var/folders/9h/4lr4lq5119lf9pn2qjxl1g780000gn/T/tmp.NyRYJqkdQE/catalogs/cge-p-minimum-recheck/catalog.json passed the Validator to confirm the model passes all registered validation tests.
+PASS: Re-resolved profile control IDs match the delivered resolved catalog.
+PASS: Resolved catalog, profile, component and exact verified evidence links agree.

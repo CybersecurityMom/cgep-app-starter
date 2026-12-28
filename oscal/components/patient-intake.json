@@ -1,0 +1,388 @@
+{
+  "component-definition": {
+    "uuid": "d21c7132-07c7-45c1-8194-9c22f3f7e38e",
+    "metadata": {
+      "title": "Acme Health \u2014 Patient Intake API HIPAA control implementation",
+      "last-modified": "2026-12-28T21:31:39.534291+00:00",
+      "version": "1.0.0",
+      "oscal-version": "1.2.1",
+      "props": [
+        {
+          "name": "primary-framework",
+          "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+          "value": "HIPAA Security Rule"
+        },
+        {
+          "name": "guidance-source",
+          "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+          "value": "NIST SP 800-66 Rev. 2"
+        }
+      ],
+      "links": [
+        {
+          "rel": "reference",
+          "href": "https://doi.org/10.6028/NIST.SP.800-66r2",
+          "text": "NIST SP 800-66 Rev. 2 implementation guidance (not an OSCAL catalog)"
+        }
+      ]
+    },
+    "components": [
+      {
+        "uuid": "ef813ceb-aea3-4ddd-be1f-6661b3e97ad6",
+        "type": "software",
+        "title": "Governed Patient Intake API",
+        "description": "Terraform-governed AWS Lambda, API Gateway, DynamoDB, S3, VPC, CloudTrail and evidence pipeline. Synthetic lab data only.",
+        "purpose": "Demonstrate selected HIPAA safeguards with tested policies and independently verified signed evidence; not a legal compliance determination.",
+        "control-implementations": [
+          {
+            "uuid": "0657cb56-8a42-4775-83d4-b4b0f2a1484d",
+            "source": "../catalogs/hipaa-security-rule.json",
+            "description": "Local HIPAA control selection with NIST SP 800-66 Rev. 2 guidance and exact observed evidence. All implementations are partial.",
+            "implemented-requirements": [
+              {
+                "uuid": "0d1e6557-a9df-407b-a1d6-d9ee797aadf1",
+                "control-id": "hipaa-164-312-a-2-iv",
+                "description": "Uploads and evidence use SSE-KMS; DynamoDB uses the same rotating customer-managed KMS key. Live checks verified encryption configuration and a synthetic encrypted attachment. Key management procedures and organization-wide encryption coverage remain outside this assessment.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "partial"
+                  },
+                  {
+                    "name": "hipaa-section",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "164.312(a)(2)(iv)"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "policies/s3_kms.rego"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "policies/dynamodb_kms.rego"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "aws_kms_key.capstone"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "aws_s3_bucket_server_side_encryption_configuration.uploads"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "aws_s3_bucket_server_side_encryption_configuration.evidence"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "aws_dynamodb_table.intake"
+                  },
+                  {
+                    "name": "evidence-object-version",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "7X8Hr2hVIdUvmpwZ0KXmtvYyxreSbg.4"
+                  },
+                  {
+                    "name": "evidence-sha256",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "5931c0fbfd5e74692f4f7e120114c534396aaa96b529d5edfc9232f2c08af499"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "evidence",
+                    "href": "s3://acme-health-intake-evidence-9183f64e/runs/52388440160/attempt-1/evidence-52388440160-1-d849ed37223d59a3537a0bb02a9c56db36fe7371.tar.gz?versionId=7X8Hr2hVIdUvmpwZ0KXmtvYyxreSbg.4",
+                    "text": "Verified signed main-branch CI bundle: plan, policy tests, apply summary and prior live verification."
+                  },
+                  {
+                    "rel": "evidence-receipt",
+                    "href": "s3://acme-health-intake-evidence-9183f64e/runs/52388440160/attempt-1/receipt.json?versionId=88COJjH8eOYCGgkb4QClE1Ex3tri1zH4",
+                    "text": "Exact S3 receipt version used to independently verify the signature, hash and retention."
+                  }
+                ]
+              },
+              {
+                "uuid": "2dba8a30-4d36-4401-9d0b-86ea2d87f79f",
+                "control-id": "hipaa-164-308-a-7-ii-a",
+                "description": "Uploads and evidence buckets have versioning; the dedicated evidence vault has 30-day GOVERNANCE Object Lock. These support recovery and evidence preservation, but do not establish a complete backup program, tested restore, or disaster recovery plan.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "partial"
+                  },
+                  {
+                    "name": "hipaa-section",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "164.308(a)(7)(ii)(A)"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "policies/storage_recovery.rego"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "aws_s3_bucket_versioning.uploads"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "aws_s3_bucket_versioning.evidence"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "aws_s3_bucket_object_lock_configuration.evidence"
+                  },
+                  {
+                    "name": "evidence-object-version",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "7X8Hr2hVIdUvmpwZ0KXmtvYyxreSbg.4"
+                  },
+                  {
+                    "name": "evidence-sha256",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "5931c0fbfd5e74692f4f7e120114c534396aaa96b529d5edfc9232f2c08af499"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "evidence",
+                    "href": "s3://acme-health-intake-evidence-9183f64e/runs/52388440160/attempt-1/evidence-52388440160-1-d849ed37223d59a3537a0bb02a9c56db36fe7371.tar.gz?versionId=7X8Hr2hVIdUvmpwZ0KXmtvYyxreSbg.4",
+                    "text": "Verified signed main-branch CI bundle: plan, policy tests, apply summary and prior live verification."
+                  },
+                  {
+                    "rel": "evidence-receipt",
+                    "href": "s3://acme-health-intake-evidence-9183f64e/runs/52388440160/attempt-1/receipt.json?versionId=88COJjH8eOYCGgkb4QClE1Ex3tri1zH4",
+                    "text": "Exact S3 receipt version used to independently verify the signature, hash and retention."
+                  }
+                ]
+              },
+              {
+                "uuid": "c3a8235f-486b-4c5a-ab61-f51438750e31",
+                "control-id": "hipaa-164-312-e-1",
+                "description": "Uploads and evidence bucket policies deny non-TLS requests. Lambda uses the existing private subnets and HTTPS-only egress to S3 and DynamoDB gateway endpoints. Private networking supports transmission protection; this is not a comprehensive transport or integrity assessment.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "partial"
+                  },
+                  {
+                    "name": "hipaa-section",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "164.312(e)(1)"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "policies/private_lambda.rego"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "aws_s3_bucket_policy.uploads"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "aws_s3_bucket_policy.evidence"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "aws_lambda_function.intake"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "aws_subnet.private[0]"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "aws_subnet.private[1]"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "aws_security_group.lambda"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "aws_vpc_endpoint.s3"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "aws_vpc_endpoint.dynamodb"
+                  },
+                  {
+                    "name": "evidence-object-version",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "7X8Hr2hVIdUvmpwZ0KXmtvYyxreSbg.4"
+                  },
+                  {
+                    "name": "evidence-sha256",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "5931c0fbfd5e74692f4f7e120114c534396aaa96b529d5edfc9232f2c08af499"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "evidence",
+                    "href": "s3://acme-health-intake-evidence-9183f64e/runs/52388440160/attempt-1/evidence-52388440160-1-d849ed37223d59a3537a0bb02a9c56db36fe7371.tar.gz?versionId=7X8Hr2hVIdUvmpwZ0KXmtvYyxreSbg.4",
+                    "text": "Verified signed main-branch CI bundle: plan, policy tests, apply summary and prior live verification."
+                  },
+                  {
+                    "rel": "evidence-receipt",
+                    "href": "s3://acme-health-intake-evidence-9183f64e/runs/52388440160/attempt-1/receipt.json?versionId=88COJjH8eOYCGgkb4QClE1Ex3tri1zH4",
+                    "text": "Exact S3 receipt version used to independently verify the signature, hash and retention."
+                  }
+                ]
+              },
+              {
+                "uuid": "358a6311-8fdc-4a60-aead-fab74018f723",
+                "control-id": "hipaa-164-312-a-1",
+                "description": "The intake route requires IAM authorization, the Lambda role is constrained to the designated data operations, and uploads/evidence buckets block public access. A synthetic IAM-signed request succeeded. Workforce access management, patient identity, periodic access review and other access controls remain outside scope.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "partial"
+                  },
+                  {
+                    "name": "hipaa-section",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "164.312(a)(1)"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "policies/api_audit.rego"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "aws_apigatewayv2_route.intake"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "aws_iam_role_policy.lambda_inline"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "aws_s3_bucket_public_access_block.uploads"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "aws_s3_bucket_public_access_block.evidence"
+                  },
+                  {
+                    "name": "evidence-object-version",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "7X8Hr2hVIdUvmpwZ0KXmtvYyxreSbg.4"
+                  },
+                  {
+                    "name": "evidence-sha256",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "5931c0fbfd5e74692f4f7e120114c534396aaa96b529d5edfc9232f2c08af499"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "evidence",
+                    "href": "s3://acme-health-intake-evidence-9183f64e/runs/52388440160/attempt-1/evidence-52388440160-1-d849ed37223d59a3537a0bb02a9c56db36fe7371.tar.gz?versionId=7X8Hr2hVIdUvmpwZ0KXmtvYyxreSbg.4",
+                    "text": "Verified signed main-branch CI bundle: plan, policy tests, apply summary and prior live verification."
+                  },
+                  {
+                    "rel": "evidence-receipt",
+                    "href": "s3://acme-health-intake-evidence-9183f64e/runs/52388440160/attempt-1/receipt.json?versionId=88COJjH8eOYCGgkb4QClE1Ex3tri1zH4",
+                    "text": "Exact S3 receipt version used to independently verify the signature, hash and retention."
+                  }
+                ]
+              },
+              {
+                "uuid": "f38b2676-154f-4054-8f08-6e17512fd75d",
+                "control-id": "hipaa-164-312-b",
+                "description": "API access logs capture request metadata, not patient payloads; CloudTrail is multi-region with log-file validation and management events. The verified main-branch deployment updated API log retention and produced signed, versioned evidence. This is not a complete activity review or proof of all data-event coverage.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "partial"
+                  },
+                  {
+                    "name": "hipaa-section",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "164.312(b)"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "policies/api_audit.rego"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "aws_apigatewayv2_stage.default"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "aws_cloudwatch_log_group.api"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "aws_cloudtrail.management"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "aws_s3_bucket.evidence"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "aws_s3_bucket_object_lock_configuration.evidence"
+                  },
+                  {
+                    "name": "evidence-object-version",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "7X8Hr2hVIdUvmpwZ0KXmtvYyxreSbg.4"
+                  },
+                  {
+                    "name": "evidence-sha256",
+                    "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+                    "value": "5931c0fbfd5e74692f4f7e120114c534396aaa96b529d5edfc9232f2c08af499"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "evidence",
+                    "href": "s3://acme-health-intake-evidence-9183f64e/runs/52388440160/attempt-1/evidence-52388440160-1-d849ed37223d59a3537a0bb02a9c56db36fe7371.tar.gz?versionId=7X8Hr2hVIdUvmpwZ0KXmtvYyxreSbg.4",
+                    "text": "Verified signed main-branch CI bundle: plan, policy tests, apply summary and prior live verification."
+                  },
+                  {
+                    "rel": "evidence-receipt",
+                    "href": "s3://acme-health-intake-evidence-9183f64e/runs/52388440160/attempt-1/receipt.json?versionId=88COJjH8eOYCGgkb4QClE1Ex3tri1zH4",
+                    "text": "Exact S3 receipt version used to independently verify the signature, hash and retention."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

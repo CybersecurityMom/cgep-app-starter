@@ -1,0 +1,49 @@
+{
+  "profile": {
+    "uuid": "7e78bcb3-d171-4ad2-8f7a-86224af8f168",
+    "metadata": {
+      "title": "Acme Health \u2014 selected HIPAA controls",
+      "last-modified": "2026-12-28T21:31:39.534291+00:00",
+      "version": "1.0.0",
+      "oscal-version": "1.2.1",
+      "props": [
+        {
+          "name": "primary-framework",
+          "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+          "value": "HIPAA Security Rule"
+        },
+        {
+          "name": "guidance-source",
+          "ns": "https://github.com/CybersecurityMom/cgep-app-starter",
+          "value": "NIST SP 800-66 Rev. 2"
+        }
+      ],
+      "links": [
+        {
+          "rel": "reference",
+          "href": "https://doi.org/10.6028/NIST.SP.800-66r2",
+          "text": "NIST SP 800-66 Rev. 2 implementation guidance (not an OSCAL catalog)"
+        }
+      ]
+    },
+    "imports": [
+      {
+        "href": "../catalogs/hipaa-security-rule.json",
+        "include-controls": [
+          {
+            "with-ids": [
+              "hipaa-164-312-a-2-iv",
+              "hipaa-164-308-a-7-ii-a",
+              "hipaa-164-312-e-1",
+              "hipaa-164-312-a-1",
+              "hipaa-164-312-b"
+            ]
+          }
+        ]
+      }
+    ],
+    "merge": {
+      "as-is": true
+    }
+  }
+}
