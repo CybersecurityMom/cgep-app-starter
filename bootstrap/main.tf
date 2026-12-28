@@ -188,7 +188,8 @@ resource "aws_iam_role_policy" "plan" {
         Action = [
           "lambda:GetFunction", "lambda:GetFunctionConfiguration",
           "lambda:GetPolicy", "lambda:GetFunctionConcurrency", "lambda:ListTags",
-          "lambda:ListVersionsByFunction", "lambda:GetRuntimeManagementConfig"
+          "lambda:ListVersionsByFunction", "lambda:GetRuntimeManagementConfig",
+          "lambda:GetFunctionCodeSigningConfig"
         ]
         Resource = "arn:${local.partition}:lambda:us-east-2:${local.account}:function:acme-health-intake-handler-*"
       },
