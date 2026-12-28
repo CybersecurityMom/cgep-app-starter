@@ -96,8 +96,16 @@ try:
         pol = json.loads(pol)
     statements = pol["Statement"]
     actions = {a for s in statements for a in ([s["Action"]] if isinstance(s["Action"], str) else s["Action"])}
-    require("Intake IAM data actions scoped", actions == {"dynamodb:PutItem", "s3:PutObject", "kms:GenerateDataKey"}
+    require("Intake IAM data actions scoped", actions == {"dynamodb:PutItem", "s3:PutObject", "kms:GenerateDataKey", "kms:Decrypt"}
             and all(s["Effect"] == "Allow" for s in statements))
+    decrypt = [s for s in statements if "kms:Decrypt" in s["Action"]]
+    require("DynamoDB decrypt permission restricted to table and service",
+            len(decrypt) == 1 and decrypt[0]["Resource"] == key
+            and decrypt[0]["Condition"]["StringEquals"] == {
+                "kms:ViaService": "dynamodb.us-east-2.amazonaws.com",
+                "kms:EncryptionContext:aws:dynamodb:tableName": table,
+                "kms:EncryptionContext:aws:dynamodb:subscriberId": ddb["TableArn"].split(":")[4],
+            })
 
     trail = aws("cloudtrail", "get-trail", "--name", out("trail_name"))["Trail"]
     status = aws("cloudtrail", "get-trail-status", "--name", out("trail_name"))
