@@ -128,10 +128,51 @@ try:
     )
     payload = json.dumps({"patient_id": "SYNTHETIC-CAPSTONE-001", "fields": {"reason": "capstone-live-test"}, "attachment_b64": "c3ludGhldGlj"})
     response = subprocess.run(["curl", "--config", "-", "--fail-with-body", "--silent", "--show-error",
-                               "--max-time", "30", "-H", "Content-Type: application/json", "--data-binary", payload, endpoint],
+                               "--max-time", "30", "--write-out", "\n%{http_code}", "-H", "Content-Type: application/json", "--data-binary", payload, endpoint],
                               input=auth, text=True, capture_output=True)
-    require("IAM-signed synthetic intake request", response.returncode == 0)
-    smoke = json.loads(response.stdout)
+    body, _, http_status = response.stdout.rpartition("\n")
+    print("Synthetic API HTTP status:", http_status if http_status.isdigit() else "unknown", flush=True)
+    if response.returncode:
+        print("curl exit code:", response.returncode, flush=True)
+        # Do not print the response body, endpoint or signed headers. Categorize
+        # only known error strings, including any recent Lambda runtime errors.
+        detail = (body + " " + response.stderr).lower()
+        for needle, label in [
+            ("signature", "Signature or SigV4 authentication issue"),
+            ("credential", "Credential issue"),
+            ("accessdenied", "AWS authorization denied"),
+            ("not authorized", "AWS authorization denied"),
+            ("forbidden", "API authorization rejected"),
+            ("internal server error", "API integration failure"),
+            ("timed out", "Request timed out"),
+            ("not supported", "Local curl feature unsupported"),
+            ("unknown option", "Local curl flag unsupported"),
+        ]:
+            if needle in detail:
+                print("Diagnostic:", label, flush=True)
+
+        # Inspect only error categories from recent Lambda logs; never print
+        # raw messages or account-specific identifiers.
+        try:
+            events = aws("logs", "filter-log-events", "--log-group-name",
+                         "/aws/lambda/" + out("lambda_function_name"),
+                         "--start-time", str(int((datetime.datetime.now(datetime.timezone.utc).timestamp() - 300) * 1000)),
+                         "--limit", "100")["events"]
+            messages = " ".join(e.get("message", "").lower() for e in events)
+            for needle, label in [
+                ("accessdenied", "Lambda data-access denial"),
+                ("kms", "KMS-related Lambda error"),
+                ("timed out", "Lambda execution timeout"),
+                ("endpointconnectionerror", "Lambda service endpoint connectivity error"),
+                ("connect timeout", "Lambda downstream connection timeout"),
+                ("[error]", "Lambda runtime error"),
+            ]:
+                if needle in messages:
+                    print("Diagnostic:", label, flush=True)
+        except (SystemExit, KeyError):
+            print("Diagnostic: Lambda runtime log check unavailable", flush=True)
+    require("IAM-signed synthetic intake request", response.returncode == 0 and http_status == "200")
+    smoke = json.loads(body)
     submission_id = str(uuid.UUID(smoke["submission_id"]))
     require("Intake returned received status", smoke.get("status") == "received")
     item = aws("dynamodb", "get-item", "--table-name", table, "--consistent-read", "--key",
