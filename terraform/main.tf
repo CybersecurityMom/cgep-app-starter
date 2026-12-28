@@ -179,6 +179,20 @@ resource "aws_iam_role_policy" "lambda_inline" {
         Condition = {
           StringEquals = { "kms:ViaService" = "s3.${var.aws_region}.amazonaws.com" }
         }
+      },
+      {
+        # DynamoDB decrypts the table key on behalf of the calling role.
+        # Limit this permission to the capstone key, regional service and table.
+        Effect   = "Allow"
+        Action   = ["kms:Decrypt"]
+        Resource = aws_kms_key.capstone.arn
+        Condition = {
+          StringEquals = {
+            "kms:ViaService"                                = "dynamodb.${var.aws_region}.amazonaws.com"
+            "kms:EncryptionContext:aws:dynamodb:tableName"  = aws_dynamodb_table.intake.name
+            "kms:EncryptionContext:aws:dynamodb:subscriberId" = data.aws_caller_identity.current.account_id
+          }
+        }
       }
     ]
   })
