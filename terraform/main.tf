@@ -119,15 +119,7 @@ resource "aws_dynamodb_table" "intake" {
 
 ######################################################################
 # S3 — uploads bucket.
-# GAP-01: relies on AWS-managed SSE-S3 (default since 2023) instead of
-#         SSE-KMS with a customer CMK. PHI keys are not under customer
-#         custody.
-# GAP-03: no bucket policy denying non-TLS requests
-#         (aws:SecureTransport).
-# GAP-04: no versioning. PHI overwrites are unrecoverable.
-#
-# Note: AWS now defaults new buckets to SSE-S3 + full public access block.
-# The "gaps" here are real residual gaps once those defaults are in place.
+# GAP-01/03/04: customer-managed encryption, TLS policy, and versioning.
 ######################################################################
 
 resource "aws_s3_bucket" "uploads" {
@@ -139,9 +131,8 @@ resource "aws_s3_bucket" "uploads" {
 
 ######################################################################
 # Lambda — the intake handler.
-# GAP-05: not deployed inside the VPC.
-# GAP-06: no reserved concurrency, no DLQ, no X-Ray.
-# GAP-07: IAM role has dynamodb:* and s3:* on the resources (over-broad).
+# GAP-05 and GAP-07: private VPC connectivity and scoped application IAM.
+# GAP-06: advanced resilience/trace controls deferred for the lab.
 ######################################################################
 
 data "archive_file" "handler" {
@@ -161,11 +152,6 @@ resource "aws_iam_role" "lambda" {
       Action    = "sts:AssumeRole"
     }]
   })
-}
-
-resource "aws_iam_role_policy_attachment" "lambda_basic" {
-  role       = aws_iam_role.lambda.name
-  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
 }
 
 # GAP-07: grant only the workload data operations required by the handler.
@@ -231,7 +217,7 @@ resource "aws_lambda_function" "intake" {
 
 ######################################################################
 # API Gateway — HTTP API in front of the Lambda.
-# GAP-08: no access logging, no throttling, no WAF.
+# GAP-08: metadata-only access logging and throttling; WAF deferred.
 ######################################################################
 
 resource "aws_apigatewayv2_api" "intake" {
