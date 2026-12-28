@@ -2,7 +2,7 @@
 
 **Primary framework:** HIPAA Security Rule. This fictional patient-intake API is evaluated against selected technical safeguards with implementation guidance from NIST SP 800-66 Rev. 2. It processes synthetic test records only. This educational demonstration is not a HIPAA compliance determination, certification, production deployment, or legal opinion.
 
-**Status:** Starter deployed and cleaned up; hardened infrastructure configuration validated; real saved plan passed all five policy modules and 18 unit tests; private state bootstrap deployed. Hardened workload apply, main-branch deployment identity, signed evidence and OSCAL remain pending. Updated December 27, 2026 (Eastern time).
+**Status:** Starter deployed and cleaned up; hardened infrastructure configuration validated; real saved plan passed all five policy modules and 18 unit tests; private state bootstrap deployed. The read-only CI gate accepted one merged PR and blocked a second intentionally noncompliant PR. The 46-resource hardened workload was applied and verified using synthetic data. Main-branch deployment identity, signed evidence and OSCAL remain pending. Updated December 27, 2026 (Eastern time).
 
 ## 1. Starter baseline and cost boundary
 
@@ -20,7 +20,7 @@ The AWS Free Plan must be retained. Do not upgrade billing or bypass organizatio
 | GAP-04: object recovery | 164.308(a)(7)(ii)(A) | Upload versioning supports recovery; does not substitute for a tested backup and restoration plan. | Designed; recovery demonstration pending |
 | GAP-05: network isolation | 164.312(e)(1), supporting design | Place Lambda in existing private subnets; no internet route; HTTPS egress to S3 and DynamoDB gateway endpoints. This is network isolation, not standalone proof of encryption in transit. | Designed; live proof pending |
 | GAP-06: availability and tracing | Supporting availability/risk analysis | Defer reserved concurrency, DLQ and X-Ray; synchronous HTTP invocation and a small synthetic workload; production resilience requires additional design. | Deferred |
-| GAP-07: excessive data permissions | 164.312(a)(1) | Lambda data access limited to DynamoDB PutItem, S3 PutObject under uploads/, and KMS GenerateDataKey via regional S3; managed VPC execution role supports ENI and logging operations. | Designed; live proof pending |
+| GAP-07: excessive data permissions | 164.312(a)(1) | Lambda data access limited to DynamoDB PutItem, S3 PutObject under uploads/, KMS GenerateDataKey via regional S3, and KMS Decrypt solely via regional DynamoDB for the exact table and account; managed VPC execution role supports ENI and logging operations. | Designed; live proof pending |
 | GAP-08: API visibility and abuse controls | 164.312(b); 164.312(a)(1) | Metadata-only HTTP API access logs, short log retention, throttling, IAM-authorized intake. WAF deferred; HTTP API authentication is IAM-based for the lab, not a production patient identity system. | Partially designed; live proof pending |
 | Evidence provenance and audit | 164.312(b), 164.312(c)(1) | KMS-encrypted dedicated evidence vault, versioning, 30-day governance retention, multi-region management CloudTrail and digest validation; later keyless signing and version-specific verification. | Designed; pipeline proof pending |
 
@@ -41,15 +41,18 @@ The first saved hardened plan contained 46 managed resource entries. OPA reporte
 
 The separate bootstrap plan and apply reported eight resources added with no changes or destruction. The S3 backend initialized successfully; versioning, encryption, public-access controls and the read-only GitHub OIDC plan role were provisioned. This is state and CI infrastructure only; the hardened workload is not deployed. Repository variables were configured on the learner's fork, not the upstream course repository. No account upgrade was authorized.
 
-The initial PR workflow has Plan and Policy check steps only. It intentionally has no AWS write permission. Apply, keyless Sign and version-specific Upload must be introduced separately after reviewing the main-only deployment identity and budget.
+Live verification reached the IAM-authorized API, but DynamoDB returned a KMS Decrypt denial on PutItem. The remediation adds only the named KMS Decrypt action constrained by the capstone key, DynamoDB regional service, table encryption context and account. The corrected plan changed only the Lambda inline IAM policy; the rerun returned HTTP 200, persisted a synthetic record and stored its synthetic attachment with customer-managed encryption and versioning. All 46 managed baseline resources were tracked and all live safeguard checks passed.
+
+The initial PR workflow has Plan and Policy check steps only. It intentionally has no AWS write permission. Pull request [#1](https://github.com/CybersecurityMom/cgep-app-starter/pull/1) passed [run 52213920199](https://github.com/CybersecurityMom/cgep-app-starter/actions/runs/52213920199) and was merged. Required status checks were enforced on main, including for admins. Pull request [#2](https://github.com/CybersecurityMom/cgep-app-starter/pull/2) intentionally disabled KMS rotation. [Run 52214276981](https://github.com/CybersecurityMom/cgep-app-starter/actions/runs/52214276981) passed Plan and all 18 fixture tests but failed Policy check with three control denials (uploads, vault, and DynamoDB). GitHub reported BLOCKED. Both artifacts were downloaded and the rejected PR was closed without merge. No noncompliant infrastructure was deployed. The main-only deployment role is designed to refresh state, take an exact S3 state lock, update only the existing API log retention setting, and append signed objects to the dedicated evidence prefix. It cannot provision or destroy the workload, mutate IAM roles, read application records, or bypass retention. Broader future infrastructure changes require a separately reviewed privileged deployment decision. The first workload provisioning was performed manually from a passing plan.
 
 - [x] Starter synthetic intake and Terraform cleanup demonstrated by terminal output.
 - [x] Terraform format, validation and reviewed hardened plan (46 managed resource entries).
 - [x] Five Rego policy modules, 18/18 unit tests and live Terraform plan accepted by fail-closed Conftest gate.
 - [x] Read-only CI trust and private S3 remote-state bootstrap; terraform init successful.
 - [ ] Main-only deployment identity and deployment within account constraints.
-- [ ] Green merged and red blocked pull requests in this capstone repository.
-- [ ] Live synthetic intake, secure configuration checks and signed immutable evidence.
+- [x] Green merged PR #1 and red blocked PR #2; negative control closed without merge.
+- [x] Live synthetic intake and secure configuration checks (HTTP 200; DynamoDB row and KMS-encrypted versioned attachment verified).
+- [ ] Signed immutable evidence.
 - [ ] OSCAL validation and version-specific evidence retrieval.
 - [ ] Final cleanup or explicitly approved retention schedule, repository links and commit SHA.
 

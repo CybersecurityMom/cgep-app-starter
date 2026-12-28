@@ -1,0 +1,48 @@
+/home/runner/work/cgep-app-starter/cgep-app-starter/policies/dynamodb_kms_test.rego:100:
+data.main_test.test_dynamodb_kms_compliant: PASS (3.043223ms)
+/home/runner/work/cgep-app-starter/cgep-app-starter/policies/dynamodb_kms_test.rego:104:
+data.main_test.test_dynamodb_kms_noncompliant: PASS (1.122542ms)
+/home/runner/work/cgep-app-starter/cgep-app-starter/policies/dynamodb_kms_test.rego:108:
+data.main_test.test_dynamodb_kms_missing_fails: PASS (295.623µs)
+
+/home/runner/work/cgep-app-starter/cgep-app-starter/policies/storage_recovery_test.rego:198:
+data.main_test.test_storage_recovery_compliant: PASS (5.905719ms)
+
+/home/runner/work/cgep-app-starter/cgep-app-starter/policies/private_lambda_test.rego:518:
+data.main_test.test_private_lambda_noncompliant: PASS (976.067µs)
+
+/home/runner/work/cgep-app-starter/cgep-app-starter/policies/storage_recovery_test.rego:202:
+data.main_test.test_storage_recovery_noncompliant: PASS (7.150169ms)
+
+/home/runner/work/cgep-app-starter/cgep-app-starter/policies/private_lambda_test.rego:522:
+data.main_test.test_private_lambda_missing_fails: PASS (400.209µs)
+/home/runner/work/cgep-app-starter/cgep-app-starter/policies/private_lambda_test.rego:514:
+data.main_test.test_private_lambda_compliant: PASS (14.325045ms)
+/home/runner/work/cgep-app-starter/cgep-app-starter/policies/private_lambda_test.rego:526:
+data.main_test.test_private_lambda_wrong_endpoint_fails: PASS (10.237086ms)
+
+/home/runner/work/cgep-app-starter/cgep-app-starter/policies/s3_kms_test.rego:310:
+data.main_test.test_s3_kms_missing_fails: PASS (715.159µs)
+
+/home/runner/work/cgep-app-starter/cgep-app-starter/policies/private_lambda_test.rego:530:
+data.main_test.test_private_lambda_open_egress_fails: PASS (7.964526ms)
+
+/home/runner/work/cgep-app-starter/cgep-app-starter/policies/storage_recovery_test.rego:206:
+data.main_test.test_storage_recovery_missing_fails: PASS (624.279µs)
+
+/home/runner/work/cgep-app-starter/cgep-app-starter/policies/api_audit_test.rego:126:
+data.main_test.test_api_audit_compliant: PASS (2.569661ms)
+/home/runner/work/cgep-app-starter/cgep-app-starter/policies/api_audit_test.rego:134:
+data.main_test.test_api_audit_missing_fails: PASS (347.521µs)
+/home/runner/work/cgep-app-starter/cgep-app-starter/policies/api_audit_test.rego:130:
+data.main_test.test_api_audit_noncompliant: PASS (620.762µs)
+
+/home/runner/work/cgep-app-starter/cgep-app-starter/policies/s3_kms_test.rego:306:
+data.main_test.test_s3_kms_noncompliant: PASS (9.203426ms)
+/home/runner/work/cgep-app-starter/cgep-app-starter/policies/s3_kms_test.rego:302:
+data.main_test.test_s3_kms_compliant: PASS (18.027055ms)
+
+/home/runner/work/cgep-app-starter/cgep-app-starter/policies/private_lambda_test.rego:534:
+data.main_test.test_private_lambda_declared_ingress_fails: PASS (8.988127ms)
+--------------------------------------------------------------------------------
+PASS: 18/18
