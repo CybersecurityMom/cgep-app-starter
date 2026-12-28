@@ -1,0 +1,27 @@
+[
+	{
+		"filename": "/tmp/tmp.xgQIvdUlfq/plan.json",
+		"namespace": "main",
+		"successes": 3,
+		"failures": [
+			{
+				"msg": "[HIPAA 164.312(a)(2)(iv)] GAP-01: evidence bucket must use the rotating customer-managed KMS key and all four public-access blocks.",
+				"metadata": {
+					"query": "data.main.deny"
+				}
+			},
+			{
+				"msg": "[HIPAA 164.312(a)(2)(iv)] GAP-01: uploads bucket must use the rotating customer-managed KMS key and all four public-access blocks.",
+				"metadata": {
+					"query": "data.main.deny"
+				}
+			},
+			{
+				"msg": "[HIPAA 164.312(a)(2)(iv)] GAP-02: intake table must use the rotating capstone KMS key.",
+				"metadata": {
+					"query": "data.main.deny"
+				}
+			}
+		]
+	}
+]
