@@ -7,7 +7,7 @@ data "aws_partition" "current" {}
 
 resource "aws_kms_key" "capstone" {
   description             = "Acme Health capstone workload and evidence encryption"
-  enable_key_rotation     = true
+  enable_key_rotation     = false
   deletion_window_in_days = 7
 }
 
