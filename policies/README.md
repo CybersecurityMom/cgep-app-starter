@@ -1,6 +1,6 @@
 # HIPAA-oriented plan policy suite
 
-Five gap-specific Rego policies with 15 test cases. This gate evaluates the saved Terraform JSON plan plus its configuration expression references. It does not claim to prove production HIPAA compliance.
+Five gap-specific Rego policies with 18 test cases. This gate evaluates the saved Terraform JSON plan plus its configuration expression references. It does not claim to prove production HIPAA compliance.
 
 | Policy file | Starter gap | HIPAA reference | Enforced condition |
 |---|---|---|---|
@@ -10,7 +10,7 @@ Five gap-specific Rego policies with 15 test cases. This gate evaluates the save
 | private_lambda.rego | GAP-05 | 164.312(e)(1) | Private-subnet and gateway endpoint references, limited HTTPS egress |
 | api_audit.rego | GAP-08 | 164.312(b), 164.312(a)(1) | IAM authorization, bounded throttling and metadata access logs |
 
-Each file has a separate `_test.rego` with a compliant fixture, a known noncompliant fixture, and a missing-resource failure. Missing required resources fail closed; unknown computed identifiers are checked using configuration references to the expected resource, not assumed secure. The initial Terraform plan is the real integration test. The plan is not equivalent to live configuration evidence: runtime TLS, effective IAM permissions, CloudTrail delivery, actual network isolation, KMS key policy, recovery, and retention require independent verification. The five checks do not assess every aspect of the listed controls.
+Each file has a separate `_test.rego` with a compliant fixture, a known noncompliant fixture, and a missing-resource failure. Missing required resources fail closed; unknown computed identifiers are checked using configuration references to the expected resource, not assumed secure. The real Terraform plan exposed the aggregate egress expression shape; three networking regressions exercise missing endpoint references, open CIDR egress, and declared ingress. Unknown computed ingress is accepted only if configuration declares no ingress and has no standalone ingress rules. The initial Terraform plan is the real integration test. The plan is not equivalent to live configuration evidence: runtime TLS, effective IAM permissions, CloudTrail delivery, actual network isolation, KMS key policy, recovery, and retention require independent verification. The five checks do not assess every aspect of the listed controls.
 
 ## Run locally
 
